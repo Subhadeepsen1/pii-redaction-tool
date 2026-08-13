@@ -35,8 +35,15 @@ def get_fake_value(entity_type, original_text, mapping, fake):
     return fake_val
 
 def get_analyzer():
-    # Setup custom NLP engine if we want, but default is fine
-    analyzer = AnalyzerEngine()
+    # Configure Presidio to use the small (12MB) spacy model instead of the 400MB one to speed up cloud deployment
+    configuration = {
+        "nlp_engine_name": "spacy",
+        "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+    }
+    provider = NlpEngineProvider(nlp_configuration=configuration)
+    nlp_engine = provider.create_engine()
+    
+    analyzer = AnalyzerEngine(nlp_engine=nlp_engine, supported_languages=["en"])
     
     # Custom recognizer for generic SSN (without checksum)
     ssn_pattern = Pattern(name="generic_ssn", regex=r"\b\d{3}-\d{2,3}-\d{4}\b", score=0.85)
