@@ -110,8 +110,26 @@ def redact_text(text, analyzer, mapping, fake):
         
         original_text = redacted_text[start:end]
         
-        # Filter out common false positives for PERSON
-        if entity_type == 'PERSON' and original_text.lower().strip(': ') in ['email', 'telephone', 'phone', 'contact', 'registrar', 'order', 'ticket']:
+        # Filter out common false positives for PERSON and ORGANIZATION (especially on CVs/Resumes)
+        ignore_list = [
+            'email', 'telephone', 'phone', 'contact', 'registrar', 'order', 'ticket',
+            'software', 'engineering', 'machine learning', 'network', 'database', 'algorithm',
+            'grade', 'school', 'certificate', 'skill', 'project', 'design', 'student', 'instructor',
+            'tensorflow', 'pytorch', 'keras', 'react', 'node', 'express', 'docker', 'tableau',
+            'power bi', 'numpy', 'pandas', 'coursera', 'ibm', 'nptel', 'leetcode', 'codeforces',
+            'c++', 'java', 'javascript', 'python', 'flask', 'system', 'target', 'complete',
+            'bachelor', 'technology', 'university', 'college', 'ui', 'socket.io', 'dp', 'cs'
+        ]
+        
+        lower_text = original_text.lower().strip(': -/')
+        if (entity_type in ['PERSON', 'ORGANIZATION']) and (
+            lower_text in ignore_list or 
+            any(w in lower_text for w in ['engineering', 'technology', 'science', 'project', 'title', 'skills'])
+        ):
+            continue
+            
+        # Ignore random 4 digit numbers being caught as DATE_TIME
+        if entity_type == 'DATE_TIME' and re.match(r'^\d{4}$', original_text.strip()):
             continue
             
         fake_val = get_fake_value(entity_type, original_text, mapping, fake)
